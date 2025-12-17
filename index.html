@@ -1,0 +1,757 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Neon Casino Royale - V2.0</title>
+    <style>
+        /* --- 1. CORE THEME & ANIMATIONS --- */
+        :root {
+            --bg-dark: #05070a;
+            --glass: rgba(255, 255, 255, 0.05);
+            --neon-blue: #00f3ff;
+            --neon-pink: #bc13fe;
+            --neon-gold: #ffd700;
+            --neon-green: #00ff88;
+            --danger: #ff2a2a;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            color: #fff;
+            font-family: 'Segoe UI', sans-serif;
+            margin: 0;
+            overflow-x: hidden;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        /* Moving Background */
+        .bg-anim {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: -1;
+            background: radial-gradient(circle at 50% 50%, #1a1f35 0%, #000 100%);
+        }
+        .particle {
+            position: absolute;
+            background: var(--neon-pink);
+            border-radius: 50%;
+            opacity: 0.3;
+            animation: float 10s infinite linear;
+        }
+        @keyframes float {
+            0% { transform: translateY(100vh) scale(0); opacity: 0; }
+            50% { opacity: 0.5; }
+            100% { transform: translateY(-10vh) scale(1); opacity: 0; }
+        }
+
+        /* Container Glassmorphism */
+        .container {
+            width: 95%; max-width: 900px;
+            margin: 20px auto; padding: 20px;
+            background: rgba(16, 20, 30, 0.6);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 24px;
+            box-shadow: 0 0 40px rgba(188, 19, 254, 0.1);
+            position: relative;
+            transition: transform 0.1s;
+        }
+
+        /* --- 2. UI COMPONENTS --- */
+        header {
+            display: flex; justify-content: space-between; align-items: center;
+            padding-bottom: 20px; border-bottom: 1px solid rgba(255,255,255,0.1);
+            margin-bottom: 20px; flex-wrap: wrap; gap: 15px;
+        }
+
+        h1 {
+            margin: 0; font-size: 2rem; text-transform: uppercase; letter-spacing: 2px;
+            background: linear-gradient(to right, var(--neon-blue), var(--neon-pink));
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+            filter: drop-shadow(0 0 10px rgba(188,19,254,0.5));
+        }
+
+        /* Balance Badge */
+        .balance-badge {
+            background: rgba(0,0,0,0.5); border: 1px solid var(--neon-gold);
+            padding: 8px 20px; border-radius: 50px; font-weight: bold; font-size: 1.2rem;
+            color: var(--neon-gold); box-shadow: 0 0 15px rgba(255, 215, 0, 0.2);
+            display: flex; align-items: center; gap: 10px;
+        }
+
+        /* Buttons */
+        .btn {
+            background: linear-gradient(45deg, transparent 5%, var(--neon-green) 5%);
+            color: #000; font-weight: 900; padding: 12px 25px; border: 0;
+            clip-path: polygon(10% 0, 100% 0, 100% 80%, 90% 100%, 0 100%, 0 20%);
+            cursor: pointer; transition: 0.3s; text-transform: uppercase; margin: 5px;
+            box-shadow: 5px 5px 0px rgba(0, 255, 136, 0.2);
+        }
+        .btn:active { transform: translate(2px, 2px); box-shadow: 2px 2px 0px rgba(0,255,136,0.2); }
+        .btn:hover { background: var(--neon-green); box-shadow: 0 0 20px var(--neon-green); color: black; }
+        
+        .btn-danger { background: linear-gradient(45deg, transparent 5%, var(--danger) 5%); color: white; box-shadow: 5px 5px 0px rgba(255, 42, 42, 0.2); }
+        .btn-danger:hover { background: var(--danger); box-shadow: 0 0 20px var(--danger); }
+
+        .btn-back {
+            background: transparent; color: rgba(255,255,255,0.6); border: 1px solid rgba(255,255,255,0.2);
+            padding: 5px 15px; border-radius: 8px; cursor: pointer; display: inline-block; margin-bottom: 15px;
+        }
+        .btn-back:hover { color: white; border-color: white; }
+
+        input[type="number"] {
+            background: #0f1219; border: 1px solid var(--neon-blue); color: var(--neon-blue);
+            padding: 12px; border-radius: 8px; font-size: 1.1rem; text-align: center; width: 120px;
+            box-shadow: inset 0 0 10px rgba(0, 243, 255, 0.1); outline: none;
+        }
+
+        /* --- 3. MENU GRID --- */
+        .game-grid {
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 20px;
+        }
+        .game-card {
+            background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.1);
+            padding: 25px; border-radius: 20px; cursor: pointer; transition: 0.4s;
+            display: flex; flex-direction: column; align-items: center; position: relative; overflow: hidden;
+        }
+        .game-card::before {
+            content:''; position: absolute; top:0; left:0; width:100%; height:100%;
+            background: linear-gradient(45deg, transparent, rgba(188, 19, 254, 0.1), transparent);
+            transform: translateX(-100%); transition: 0.5s;
+        }
+        .game-card:hover { transform: translateY(-10px); border-color: var(--neon-pink); box-shadow: 0 10px 30px rgba(188,19,254,0.2); }
+        .game-card:hover::before { transform: translateX(100%); }
+        .icon { font-size: 3.5rem; margin-bottom: 15px; filter: drop-shadow(0 0 10px rgba(255,255,255,0.3)); }
+
+        /* --- 4. GAME SPECIFIC ANIMATIONS --- */
+        
+        /* Floating Win Text */
+        .float-text {
+            position: absolute; font-weight: bold; font-size: 1.5rem; pointer-events: none;
+            animation: floatUp 1.5s ease-out forwards; z-index: 100;
+            text-shadow: 0 0 5px black;
+        }
+        .float-win { color: var(--neon-green); }
+        .float-loss { color: var(--danger); }
+
+        @keyframes floatUp {
+            0% { transform: translateY(0) scale(1); opacity: 1; }
+            100% { transform: translateY(-100px) scale(1.5); opacity: 0; }
+        }
+
+        /* Shake Effect */
+        .shake-anim { animation: shake 0.5s cubic-bezier(.36,.07,.19,.97) both infinite; }
+        @keyframes shake { 10%, 90% { transform: translate3d(-1px, 0, 0); } 20%, 80% { transform: translate3d(2px, 0, 0); } 30%, 50%, 70% { transform: translate3d(-4px, 0, 0); } 40%, 60% { transform: translate3d(4px, 0, 0); } }
+
+        /* Confetti */
+        .confetti { position: absolute; width: 10px; height: 10px; background: #f00; animation: fall linear forwards; }
+        @keyframes fall { to { transform: translateY(100vh) rotate(720deg); } }
+
+        /* --- 5. GAME LAYOUTS --- */
+        .view-section { display: none; opacity: 0; transition: opacity 0.5s; }
+        .view-section.active { display: block; opacity: 1; }
+
+        /* Dice */
+        .dice-box { display: flex; justify-content: center; gap: 20px; margin: 40px 0; perspective: 1000px; }
+        .die {
+            width: 80px; height: 80px; background: white; border-radius: 15px;
+            display: flex; align-items: center; justify-content: center; font-size: 3.5rem;
+            color: #222; box-shadow: 0 0 20px rgba(255,255,255,0.2);
+            transition: transform 0.3s;
+        }
+        
+        /* Slots */
+        .slot-frame {
+            background: #111; padding: 20px; border-radius: 20px; border: 3px solid var(--neon-pink);
+            display: flex; gap: 10px; justify-content: center; box-shadow: inset 0 0 30px #000;
+        }
+        .reel {
+            width: 90px; height: 120px; background: linear-gradient(to bottom, #eee, #fff, #eee);
+            border-radius: 10px; font-size: 3.5rem; display: flex; align-items: center; justify-content: center;
+            overflow: hidden; border: 2px solid #333;
+        }
+        .spinning { filter: blur(5px); transform: scaleY(1.1); }
+
+        /* Cards (3D Flip) */
+        .card-container { display: flex; justify-content: center; gap: 10px; margin: 20px 0; min-height: 110px; perspective: 1000px; }
+        .card {
+            width: 75px; height: 110px; position: relative; transform-style: preserve-3d;
+            transition: transform 0.6s; animation: dealCard 0.5s ease-out backwards;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.5);
+        }
+        .card-face {
+            position: absolute; width: 100%; height: 100%; backface-visibility: hidden;
+            border-radius: 8px; display: flex; flex-direction: column; justify-content: center; align-items: center; font-weight: bold; background: white;
+        }
+        .card-back {
+            background: repeating-linear-gradient(45deg, #606dbc, #606dbc 10px, #465298 10px, #465298 20px);
+            transform: rotateY(180deg); /* Start flipped if needed */
+        }
+        .card.flipped { transform: rotateY(180deg); } /* Generic flip class */
+        
+        /* Card design details */
+        .card-front { color: #000; }
+        .card-front.red { color: #d40000; }
+        .card-val-tl { position: absolute; top: 5px; left: 5px; font-size: 1rem; }
+        .card-suit-main { font-size: 2.5rem; }
+        .card-val-br { position: absolute; bottom: 5px; right: 5px; font-size: 1rem; transform: rotate(180deg); }
+
+        @keyframes dealCard { from { transform: translateY(-50px) scale(0.5); opacity: 0; } to { opacity: 1; } }
+
+        /* Result Text */
+        .result-text { font-size: 1.5rem; margin-top: 20px; min-height: 40px; font-weight: bold; text-shadow: 0 0 10px rgba(255,255,255,0.5); }
+        .win-glow { color: var(--neon-gold); text-shadow: 0 0 20px var(--neon-gold); animation: pulse 0.5s infinite; }
+        .lose-glow { color: var(--danger); text-shadow: 0 0 20px var(--danger); }
+        @keyframes pulse { 0% { transform: scale(1); } 50% { transform: scale(1.1); } 100% { transform: scale(1); } }
+
+        /* Responsive */
+        @media(max-width: 600px) {
+            .container { padding: 15px; width: 100%; margin: 0; border-radius: 0; border: none; }
+            h1 { font-size: 1.5rem; }
+            .die, .reel { width: 60px; height: 60px; font-size: 2rem; }
+            .card { width: 55px; height: 80px; }
+            .card-suit-main { font-size: 1.8rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="bg-anim" id="particle-container"></div>
+
+    <div class="container" id="main-container">
+        <header>
+            <h1 id="page-title">NEON CASINO</h1>
+            <div class="balance-badge">
+                <span>💰</span> <span id="balance-display">$1,000</span>
+            </div>
+        </header>
+
+        <div id="view-menu" class="view-section active">
+            <div class="game-grid">
+                <div class="game-card" onclick="nav.to('taixiu')">
+                    <div class="icon">🎲</div>
+                    <h3>Tài Xỉu</h3>
+                </div>
+                <div class="game-card" onclick="nav.to('slots')">
+                    <div class="icon">🎰</div>
+                    <h3>Nổ Hũ</h3>
+                </div>
+                <div class="game-card" onclick="nav.to('blackjack')">
+                    <div class="icon">🃏</div>
+                    <h3>Xì Dách</h3>
+                </div>
+                <div class="game-card" onclick="nav.to('luckydice')">
+                    <div class="icon">🎯</div>
+                    <h3>Số May Mắn</h3>
+                </div>
+                <div class="game-card" onclick="nav.to('poker')">
+                    <div class="icon">♣️</div>
+                    <h3>Poker</h3>
+                </div>
+            </div>
+            <div style="margin-top: 40px;">
+                <button class="btn btn-danger" onclick="casino.resetBalance()">Reset Tiền</button>
+            </div>
+        </div>
+
+        <div id="view-taixiu" class="view-section">
+            <div class="btn-back" onclick="nav.to('menu')">❮ Quay lại</div>
+            <div class="dice-box" id="tx-dice-container">
+                <div class="die" id="tx-d1">?</div>
+                <div class="die" id="tx-d2">?</div>
+                <div class="die" id="tx-d3">?</div>
+            </div>
+            
+            <div style="display:flex; justify-content:center; gap:20px; margin-bottom:20px;">
+                <button class="btn" id="btn-xiu" style="border-color:#fff; min-width:120px;" onclick="taixiu.select('xiu')">XỈU<br><small>(4-10)</small></button>
+                <button class="btn" id="btn-tai" style="border-color:#fff; min-width:120px;" onclick="taixiu.select('tai')">TÀI<br><small>(11-17)</small></button>
+            </div>
+
+            <input type="number" id="tx-bet" value="100">
+            <button class="btn" onclick="taixiu.play()">CƯỢC NGAY</button>
+            <div class="result-text" id="tx-result"></div>
+        </div>
+
+        <div id="view-slots" class="view-section">
+            <div class="btn-back" onclick="nav.to('menu')">❮ Quay lại</div>
+            <div class="slot-frame">
+                <div class="reel" id="sl-r1">🍒</div>
+                <div class="reel" id="sl-r2">🍒</div>
+                <div class="reel" id="sl-r3">🍒</div>
+            </div>
+            <p style="color:#aaa; font-size:0.9rem; margin:10px 0;">3 Giống = x10 | 2 Giống = x3</p>
+            <input type="number" id="sl-bet" value="50">
+            <button class="btn" onclick="slots.spin()">QUAY</button>
+            <div class="result-text" id="sl-msg"></div>
+        </div>
+
+        <div id="view-blackjack" class="view-section">
+            <div class="btn-back" onclick="nav.to('menu')">❮ Quay lại</div>
+            
+            <div style="background: rgba(0,0,0,0.3); padding:15px; border-radius:15px;">
+                <div style="font-size:0.9rem; color:#aaa;">NHÀ CÁI <span id="bj-d-score" style="color:white; font-weight:bold;">0</span></div>
+                <div class="card-container" id="bj-d-hand"></div>
+                <hr style="border-color:rgba(255,255,255,0.1)">
+                <div style="font-size:0.9rem; color:#aaa;">BẠN <span id="bj-p-score" style="color:white; font-weight:bold;">0</span></div>
+                <div class="card-container" id="bj-p-hand"></div>
+            </div>
+
+            <div style="margin-top:20px;">
+                <div id="bj-bet-area">
+                    <input type="number" id="bj-bet" value="100">
+                    <button class="btn" onclick="blackjack.deal()">CHIA BÀI</button>
+                </div>
+                <div id="bj-actions" style="display:none;">
+                    <button class="btn" onclick="blackjack.hit()">RÚT</button>
+                    <button class="btn btn-danger" onclick="blackjack.stand()">DỪNG</button>
+                </div>
+                <div id="bj-result-area" style="display:none;">
+                    <div class="result-text" id="bj-msg"></div>
+                    <button class="btn" onclick="blackjack.reset()">Ván Mới</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="view-luckydice" class="view-section">
+            <div class="btn-back" onclick="nav.to('menu')">❮ Quay lại</div>
+            <div class="die" id="ld-die" style="margin: 20px auto; width:100px; height:100px; font-size:4rem;">🎲</div>
+            <p>Chọn 1 số. Thắng gấp 5 lần!</p>
+            <div class="game-grid" style="grid-template-columns: repeat(3, 1fr); gap:10px; margin-bottom:20px;">
+                <button class="btn" style="background:none; border:1px solid #555;" onclick="luckydice.select(1, this)">1</button>
+                <button class="btn" style="background:none; border:1px solid #555;" onclick="luckydice.select(2, this)">2</button>
+                <button class="btn" style="background:none; border:1px solid #555;" onclick="luckydice.select(3, this)">3</button>
+                <button class="btn" style="background:none; border:1px solid #555;" onclick="luckydice.select(4, this)">4</button>
+                <button class="btn" style="background:none; border:1px solid #555;" onclick="luckydice.select(5, this)">5</button>
+                <button class="btn" style="background:none; border:1px solid #555;" onclick="luckydice.select(6, this)">6</button>
+            </div>
+            <input type="number" id="ld-bet" value="50">
+            <button class="btn" onclick="luckydice.roll()">LẮC</button>
+            <div class="result-text" id="ld-msg"></div>
+        </div>
+
+        <div id="view-poker" class="view-section">
+            <div class="btn-back" onclick="nav.to('menu')">❮ Quay lại</div>
+            <div style="font-size:0.8rem; color:#aaa; margin-bottom:15px;">Flush x5 | Straight x4 | 3-Kind x3 | 2-Pair x2</div>
+            <div class="card-container" id="pk-container"></div>
+            <div class="result-text" id="pk-result" style="margin:20px 0;">Cược để chia bài</div>
+            <input type="number" id="pk-bet" value="100">
+            <button class="btn" onclick="poker.deal()">CHIA BÀI</button>
+        </div>
+
+    </div>
+
+    <script>
+        /* --- 1. VISUAL FX SYSTEM --- */
+        const FX = {
+            createParticles: () => {
+                const con = document.getElementById('particle-container');
+                for(let i=0; i<20; i++){
+                    let p = document.createElement('div');
+                    p.className = 'particle';
+                    p.style.left = Math.random()*100 + '%';
+                    p.style.width = p.style.height = (Math.random()*10 + 5) + 'px';
+                    p.style.animationDuration = (Math.random()*10 + 5) + 's';
+                    p.style.animationDelay = (Math.random()*5) + 's';
+                    con.appendChild(p);
+                }
+            },
+            floatText: (amount, type) => {
+                const el = document.createElement('div');
+                el.className = `float-text ${type === 'win' ? 'float-win' : 'float-loss'}`;
+                el.textContent = (type==='win' ? '+' : '') + '$' + amount;
+                
+                // Position relative to balance badge
+                const badge = document.querySelector('.balance-badge');
+                const rect = badge.getBoundingClientRect();
+                el.style.left = (rect.left + 50) + 'px';
+                el.style.top = rect.top + 'px';
+                
+                document.body.appendChild(el);
+                setTimeout(() => el.remove(), 1500);
+            },
+            confetti: () => {
+                for(let i=0; i<50; i++) {
+                    const c = document.createElement('div');
+                    c.className = 'confetti';
+                    c.style.left = Math.random()*100 + 'vw';
+                    c.style.backgroundColor = `hsl(${Math.random()*360}, 100%, 50%)`;
+                    c.style.animationDuration = (Math.random()*2 + 1) + 's';
+                    document.body.appendChild(c);
+                    setTimeout(() => c.remove(), 3000);
+                }
+            },
+            shakeScreen: () => {
+                const c = document.getElementById('main-container');
+                c.style.transform = `translate(${Math.random()*10-5}px, ${Math.random()*10-5}px)`;
+                setTimeout(() => c.style.transform = 'translate(0,0)', 50);
+                setTimeout(() => {
+                    c.style.transform = `translate(${Math.random()*10-5}px, ${Math.random()*10-5}px)`;
+                    setTimeout(() => c.style.transform = 'translate(0,0)', 50);
+                }, 100);
+            }
+        };
+        FX.createParticles();
+
+        /* --- 2. CORE SYSTEM --- */
+        const casino = {
+            balance: parseInt(localStorage.getItem('cBalance')) || 1000,
+            
+            update(amount) {
+                this.balance += amount;
+                localStorage.setItem('cBalance', this.balance);
+                
+                // Animating Numbers
+                const el = document.getElementById('balance-display');
+                el.textContent = `$${this.balance.toLocaleString()}`;
+                el.style.transform = 'scale(1.2)';
+                setTimeout(() => el.style.transform = 'scale(1)', 200);
+
+                if (amount !== 0) FX.floatText(amount, amount > 0 ? 'win' : 'lose');
+            },
+            
+            resetBalance() {
+                this.balance = 1000;
+                localStorage.setItem('cBalance', 1000);
+                document.getElementById('balance-display').textContent = "$1,000";
+            },
+
+            checkBet(val) {
+                if (val <= 0 || isNaN(val)) { alert("Cược không hợp lệ"); return false; }
+                if (val > this.balance) { alert("Không đủ tiền!"); return false; }
+                return true;
+            }
+        };
+        document.getElementById('balance-display').textContent = `$${casino.balance.toLocaleString()}`;
+
+        const nav = {
+            to(id) {
+                document.querySelectorAll('.view-section').forEach(e => e.classList.remove('active'));
+                document.getElementById(`view-${id}`).classList.add('active');
+                
+                const titles = {
+                    'menu': 'NEON CASINO', 'taixiu': 'TÀI XỈU', 'slots': 'NỔ HŨ',
+                    'blackjack': 'XÌ DÁCH', 'luckydice': 'SỐ MAY MẮN', 'poker': 'POKER'
+                };
+                document.getElementById('page-title').textContent = titles[id];
+            }
+        };
+
+        /* --- 3. CARD HELPER (3D VERSION) --- */
+        const Card = {
+            suits: ['♠','♥','♦','♣'],
+            vals: ['2','3','4','5','6','7','8','9','10','J','Q','K','A'],
+            getDeck() {
+                let d = [];
+                this.suits.forEach(s => this.vals.forEach(v => d.push({s, v})));
+                return d.sort(() => Math.random()-0.5);
+            },
+            render(c, hidden=false) {
+                if(hidden) {
+                    return `<div class="card flipped"><div class="card-face card-back"></div></div>`;
+                }
+                const color = (c.s === '♥' || c.s === '♦') ? 'red' : '';
+                return `
+                <div class="card">
+                    <div class="card-face card-front ${color}">
+                        <div class="card-val-tl">${c.v}</div>
+                        <div class="card-suit-main">${c.s}</div>
+                        <div class="card-val-br">${c.v}</div>
+                    </div>
+                </div>`;
+            }
+        };
+
+        /* --- 4. GAMES --- */
+
+        // === TAI XIU ===
+        const taixiu = {
+            choice: null,
+            select(c) {
+                this.choice = c;
+                document.getElementById('btn-xiu').style.background = c==='xiu' ? 'var(--neon-gold)' : 'transparent';
+                document.getElementById('btn-xiu').style.color = c==='xiu' ? '#000' : '#fff';
+                document.getElementById('btn-tai').style.background = c==='tai' ? 'var(--neon-gold)' : 'transparent';
+                document.getElementById('btn-tai').style.color = c==='tai' ? '#000' : '#fff';
+            },
+            play() {
+                const bet = parseInt(document.getElementById('tx-bet').value);
+                if(!this.choice) return alert("Chọn Tài hoặc Xỉu!");
+                if(!casino.checkBet(bet)) return;
+
+                casino.update(-bet);
+                const diceBox = document.getElementById('tx-dice-container');
+                diceBox.classList.add('shake-anim');
+                document.getElementById('tx-result').textContent = "";
+
+                let count = 0;
+                const faces = ['⚀','⚁','⚂','⚃','⚄','⚅'];
+                const interval = setInterval(() => {
+                    const r = [Math.ceil(Math.random()*6), Math.ceil(Math.random()*6), Math.ceil(Math.random()*6)];
+                    document.getElementById('tx-d1').textContent = faces[r[0]-1];
+                    document.getElementById('tx-d2').textContent = faces[r[1]-1];
+                    document.getElementById('tx-d3').textContent = faces[r[2]-1];
+                    count++;
+                    if(count > 15) {
+                        clearInterval(interval);
+                        diceBox.classList.remove('shake-anim');
+                        this.end(bet, r[0], r[1], r[2]);
+                    }
+                }, 80);
+            },
+            end(bet, d1, d2, d3) {
+                const total = d1+d2+d3;
+                const res = (total>=4 && total<=10) ? 'xiu' : (total>=11 && total<=17) ? 'tai' : 'house';
+                const txt = document.getElementById('tx-result');
+                txt.textContent = `Tổng: ${total} (${res.toUpperCase()})`;
+                
+                if(this.choice === res) {
+                    casino.update(bet*2);
+                    txt.className = "result-text win-glow";
+                    txt.textContent += " - THẮNG!";
+                    FX.confetti(); FX.shakeScreen();
+                } else {
+                    txt.className = "result-text lose-glow";
+                    txt.textContent += " - THUA";
+                }
+            }
+        };
+
+        // === SLOTS ===
+        const slots = {
+            syms: ['🍒','🍋','💎','⭐','🔔'],
+            spin() {
+                const bet = parseInt(document.getElementById('sl-bet').value);
+                if(!casino.checkBet(bet)) return;
+                casino.update(-bet);
+                
+                const reels = [document.getElementById('sl-r1'), document.getElementById('sl-r2'), document.getElementById('sl-r3')];
+                reels.forEach(r => r.classList.add('spinning'));
+                document.getElementById('sl-msg').textContent = "";
+
+                let stops = 0;
+                let results = [];
+
+                reels.forEach((r, idx) => {
+                    setTimeout(() => {
+                        r.classList.remove('spinning');
+                        const res = this.syms[Math.floor(Math.random()*this.syms.length)];
+                        r.textContent = res;
+                        results.push(res);
+                        stops++;
+                        if(stops === 3) this.check(bet, results);
+                    }, 1000 + (idx * 500));
+                });
+            },
+            check(bet, res) {
+                const txt = document.getElementById('sl-msg');
+                if(res[0] === res[1] && res[1] === res[2]) {
+                    casino.update(bet*10);
+                    txt.textContent = "JACKPOT! x10";
+                    txt.className = "result-text win-glow";
+                    FX.confetti(); FX.shakeScreen();
+                } else if(res[0]===res[1] || res[1]===res[2] || res[0]===res[2]) {
+                    casino.update(bet*3);
+                    txt.textContent = "TRÚNG NHỎ! x3";
+                    txt.className = "result-text win-glow";
+                } else {
+                    txt.textContent = "Chúc may mắn lần sau";
+                    txt.className = "result-text lose-glow";
+                }
+            }
+        };
+
+        // === BLACKJACK ===
+        const blackjack = {
+            deck:[], pHand:[], dHand:[], bet:0, active:false,
+            score(hand) {
+                let s=0, a=0;
+                hand.forEach(c => {
+                    if(['J','Q','K'].includes(c.v)) s+=10;
+                    else if(c.v==='A') {s+=11; a++;}
+                    else s+=parseInt(c.v);
+                });
+                while(s>21 && a>0) {s-=10; a--;}
+                return s;
+            },
+            renderHands(hideD=false) {
+                document.getElementById('bj-p-hand').innerHTML = this.pHand.map(c=>Card.render(c)).join('');
+                document.getElementById('bj-p-score').textContent = this.score(this.pHand);
+                
+                const dCon = document.getElementById('bj-d-hand');
+                if(hideD) {
+                    dCon.innerHTML = Card.render(this.dHand[0]) + Card.render(null, true);
+                    document.getElementById('bj-d-score').textContent = "?";
+                } else {
+                    dCon.innerHTML = this.dHand.map(c=>Card.render(c)).join('');
+                    document.getElementById('bj-d-score').textContent = this.score(this.dHand);
+                }
+            },
+            deal() {
+                const b = parseInt(document.getElementById('bj-bet').value);
+                if(!casino.checkBet(b)) return;
+                casino.update(-b); this.bet=b;
+
+                this.deck = Card.getDeck();
+                this.pHand = [this.deck.pop(), this.deck.pop()];
+                this.dHand = [this.deck.pop(), this.deck.pop()];
+                this.active = true;
+
+                document.getElementById('bj-bet-area').style.display='none';
+                document.getElementById('bj-actions').style.display='block';
+                document.getElementById('bj-result-area').style.display='none';
+                
+                this.renderHands(true);
+                if(this.score(this.pHand) === 21) this.stand(); 
+            },
+            hit() {
+                if(!this.active) return;
+                this.pHand.push(this.deck.pop());
+                this.renderHands(true);
+                if(this.score(this.pHand) > 21) this.end("QUẮC! (Bust)", false);
+            },
+            stand() {
+                if(!this.active) return;
+                this.renderHands(false); // Reveal
+                let ds = this.score(this.dHand);
+                
+                const ai = setInterval(() => {
+                    if(ds < 17) {
+                        this.dHand.push(this.deck.pop());
+                        ds = this.score(this.dHand);
+                        this.renderHands(false);
+                    } else {
+                        clearInterval(ai);
+                        const ps = this.score(this.pHand);
+                        if(ds > 21 || ps > ds) this.end(`THẮNG! Nhà cái ${ds}`, true);
+                        else if(ds === ps) this.end("HÒA (Push)", null);
+                        else this.end(`THUA! Nhà cái ${ds}`, false);
+                    }
+                }, 800);
+            },
+            end(msg, win) {
+                this.active = false;
+                document.getElementById('bj-actions').style.display='none';
+                document.getElementById('bj-result-area').style.display='block';
+                const m = document.getElementById('bj-msg');
+                m.textContent = msg;
+                if(win===true) {
+                    casino.update(this.bet*2); m.className="result-text win-glow"; FX.confetti();
+                } else if(win===null) {
+                    casino.update(this.bet); m.className="result-text"; m.style.color="yellow";
+                } else {
+                    m.className="result-text lose-glow";
+                }
+            },
+            reset() {
+                document.getElementById('bj-bet-area').style.display='block';
+                document.getElementById('bj-result-area').style.display='none';
+                document.getElementById('bj-p-hand').innerHTML='';
+                document.getElementById('bj-d-hand').innerHTML='';
+            }
+        };
+
+        // === LUCKY DICE ===
+        const luckydice = {
+            pick: null,
+            select(n, btn) {
+                this.pick = n;
+                document.querySelectorAll('#view-luckydice .game-grid .btn').forEach(b => {
+                    b.style.background = 'none'; b.style.color = '#fff';
+                });
+                btn.style.background = 'var(--neon-gold)'; btn.style.color = '#000';
+            },
+            roll() {
+                const bet = parseInt(document.getElementById('ld-bet').value);
+                if(!this.pick) return alert("Chọn số trước!");
+                if(!casino.checkBet(bet)) return;
+                casino.update(-bet);
+
+                const die = document.getElementById('ld-die');
+                die.classList.add('shake-anim');
+                let count = 0;
+                const faces = ['⚀','⚁','⚂','⚃','⚄','⚅'];
+                
+                const interval = setInterval(() => {
+                    const r = Math.floor(Math.random()*6);
+                    die.textContent = faces[r];
+                    count++;
+                    if(count > 15) {
+                        clearInterval(interval);
+                        die.classList.remove('shake-anim');
+                        const res = r + 1;
+                        const txt = document.getElementById('ld-msg');
+                        if(res === this.pick) {
+                            casino.update(bet*5);
+                            txt.textContent = "TRÚNG LỚN! x5"; txt.className = "result-text win-glow";
+                            FX.confetti();
+                        } else {
+                            txt.textContent = `Về ${res}. Bạn chọn ${this.pick}.`; txt.className = "result-text lose-glow";
+                        }
+                    }
+                }, 70);
+            }
+        };
+
+        // === POKER ===
+        const poker = {
+            deal() {
+                const bet = parseInt(document.getElementById('pk-bet').value);
+                if(!casino.checkBet(bet)) return;
+                casino.update(-bet);
+                
+                const deck = Card.getDeck();
+                const hand = [deck.pop(),deck.pop(),deck.pop(),deck.pop(),deck.pop()];
+                const con = document.getElementById('pk-container');
+                con.innerHTML = '';
+                document.getElementById('pk-result').textContent = "Đang chia...";
+
+                hand.forEach((c, i) => {
+                    setTimeout(() => {
+                        const div = document.createElement('div');
+                        div.innerHTML = Card.render(c);
+                        con.appendChild(div); // Add wrapper
+                        if(i===4) this.check(hand, bet);
+                    }, i*200);
+                });
+            },
+            check(hand, bet) {
+                const vMap = {'2':2,'3':3,'4':4,'5':5,'6':6,'7':7,'8':8,'9':9,'10':10,'J':11,'Q':12,'K':13,'A':14};
+                const vals = hand.map(c=>vMap[c.v]).sort((a,b)=>a-b);
+                const suits = hand.map(c=>c.s);
+                
+                const flush = suits.every(s=>s===suits[0]);
+                let strt = true; for(let i=0;i<4;i++) if(vals[i+1]!==vals[i]+1) strt=false;
+
+                const counts = {}; vals.forEach(x=>counts[x]=(counts[x]||0)+1);
+                const cVals = Object.values(counts);
+
+                let m=0, t="High Card";
+                if(flush && strt) {t="Straight Flush"; m=20;}
+                else if(cVals.includes(4)) {t="Four of a Kind"; m=10;}
+                else if(cVals.includes(3) && cVals.includes(2)) {t="Full House"; m=8;}
+                else if(flush) {t="Flush"; m=5;}
+                else if(strt) {t="Straight"; m=4;}
+                else if(cVals.includes(3)) {t="3 of a Kind"; m=3;}
+                else if(cVals.filter(x=>x===2).length===2) {t="Two Pair"; m=2;}
+                else if(cVals.includes(2)) {t="Pair"; m=1;}
+
+                const r = document.getElementById('pk-result');
+                r.textContent = t;
+                
+                if(m > 0) {
+                    if(m===1) {
+                        casino.update(bet); r.style.color="yellow"; r.textContent+=" (Hoàn tiền)";
+                    } else {
+                        casino.update(bet*m); r.className="result-text win-glow"; FX.confetti();
+                    }
+                } else {
+                    r.className="result-text lose-glow";
+                }
+            }
+        };
+
+    </script>
+</body>
+</html>
